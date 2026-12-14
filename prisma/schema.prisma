@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Product {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String
+  description String?
+  category    String
+  // Decimal(12,2): max 9,999,999,999.99. Never a float for money.
+  price       Decimal  @db.Decimal(12, 2)
+  currency    String   @default("USD") @db.VarChar(3)
+  sku         String   @unique
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Every list query is ordered by (sortColumn, id) so keyset pagination is
+  // deterministic. Each index below serves one (filter, sort) combination and
+  // is scanned forwards (asc) or backwards (desc) as needed.
+  @@index([createdAt, id])           // no filter, sort newest/oldest
+  @@index([price, id])               // no category, sort by price or price range
+  @@index([category, createdAt, id]) // category filter, sort newest/oldest
+  @@index([category, price, id])     // category (+ price range), sort by price
+}
